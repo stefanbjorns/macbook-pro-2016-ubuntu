@@ -46,7 +46,7 @@ run again, for example after reinstalling or when you pull an update.
 |---|---|
 | `--no-drivers` | Skip building the speaker and camera drivers. |
 | `--no-sleep-on-ac` | Never sleep while the charger is connected (for USB-C docks, [see below](#no-sleep-on-the-charger-optional)). |
-| `--kde-prefs` | Also apply the author's KDE input preferences (faster key repeat and touchpad). |
+| `--kde-prefs` | Also apply the author's KDE preferences: faster key repeat and touchpad, and Mac-style F3/F4 keys. |
 
 ## What works
 
@@ -195,10 +195,20 @@ works as normal.
 
 ### KDE input preferences (optional)
 
-`--kde-prefs` sets key repeat to 250 ms / 40 per second and the touchpad speed
-to 0.55. A note for anyone scripting KDE: `kwriteconfig6 --notify` only tells
-KWin about a change when the stored value actually changes, so the script
-writes a dummy value first.
+`--kde-prefs` applies the author's taste:
+
+- key repeat 250 ms / 40 per second, touchpad speed 0.55;
+- **F3** (the Mission Control key, three boxes) opens KDE's **Overview**, and
+  **F4** (the Launchpad key, six boxes) opens the **application launcher**.
+  Out of the box these keys send `XF86LaunchA` / `XF86LaunchB` and do nothing
+  in KDE. Takes effect at the next login.
+
+Two notes for anyone scripting KDE: `kwriteconfig6 --notify` only tells KWin
+about a change when the stored value actually changes, so the script writes a
+dummy value first. And do not set global shortcuts with kglobalaccel's
+`setForeignShortcutKeys` D-Bus call while logged in: it crashed KWin (and with
+it every open window) during testing, so the script edits
+`kglobalshortcutsrc` instead.
 
 ## Kernel updates
 
