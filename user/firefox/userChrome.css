@@ -1,4 +1,5 @@
 /* macOS-style traffic-light window buttons (red / yellow / green) */
+.titlebar-buttonbox-container { margin-inline-end: 10px !important; } /* buttons ~2 mm in from the edge */
 .titlebar-buttonbox .titlebar-button { appearance: none !important; -moz-default-appearance: none !important; padding: 0 5px !important; }
 .titlebar-buttonbox .titlebar-button > .toolbarbutton-icon {
   appearance: none !important; width: 14px !important; height: 14px !important; padding: 0 !important;
