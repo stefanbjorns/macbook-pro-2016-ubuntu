@@ -1,0 +1,10 @@
+[Unit]
+Description=Brighter FaceTime HD camera in low light
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/facetime-low-light
+
+[Install]
+WantedBy=graphical-session.target

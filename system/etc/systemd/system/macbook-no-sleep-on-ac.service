@@ -1,0 +1,9 @@
+[Unit]
+Description=Keep the MacBook awake while the charger is plugged in
+
+[Service]
+ExecStart=/usr/local/bin/macbook-no-sleep-on-ac.sh
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

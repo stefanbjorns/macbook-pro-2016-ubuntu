@@ -1,0 +1,17 @@
+[Apple SPI Keyboard Internal]
+MatchUdevType=keyboard
+MatchBus=spi
+MatchName=Apple SPI Keyboard
+AttrKeyboardIntegration=internal
+
+# Measured with `libinput measure touch-size`: a normal finger reaches a
+# touch major of ~1500, a palm / hand resting on the edge ~1770-1900.
+# Lower values (e.g. 850) mark normal fingers as palms mid-move and the
+# cursor freezes until the finger is lifted.
+[MacBookPro13,1 Palm Rejection]
+MatchUdevType=touchpad
+MatchBus=spi
+MatchName=Apple SPI Touchpad
+AttrSizeHint=134x83
+AttrPalmSizeThreshold=1700
+AttrThumbSizeThreshold=1600

@@ -1,0 +1,13 @@
+[Unit]
+Description=Disable D3cold state for Apple NVMe SSD
+DefaultDependencies=no
+After=local-fs.target
+Before=sysinit.target suspend.target hibernate.target hybrid-sleep.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for dev in /sys/bus/pci/devices/*; do if [ -f "$dev/vendor" ] && [ "$(cat "$dev/vendor" 2>/dev/null)" = "0x106b" ]; then if [ -f "$dev/d3cold_allowed" ]; then echo 0 > "$dev/d3cold_allowed"; fi; fi; done'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=sysinit.target multi-user.target

@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Let the FaceTime HD camera (facetimehd driver) lower its frame rate in the
+dark to get a brighter picture (V4L2 exposure_auto_priority=1).
+
+The driver defaults to a fixed 30 fps, which caps exposure at 1/30 s, so the
+image is very dark indoors (measured mean luma 9/255 -> 97/255 at ~3 lux).
+Run at login by facetime-low-light.service."""
+import fcntl, glob, os, struct, sys, time
+CID = 0x009a0903            # V4L2_CID_EXPOSURE_AUTO_PRIORITY
+S_CTRL = 0xC008561C         # VIDIOC_S_CTRL
+for _ in range(30):         # wait for the device to appear
+    for dev in sorted(glob.glob("/sys/class/video4linux/video*")):
+        try:
+            name = open(f"{dev}/name").read()
+        except OSError:
+            continue
+        if "facetime" in name.lower():
+            fd = os.open("/dev/" + os.path.basename(dev), os.O_RDWR)
+            fcntl.ioctl(fd, S_CTRL, struct.pack("Ii", CID, 1))
+            os.close(fd)
+            print(f"exposure_auto_priority=1 on {dev}")
+            sys.exit(0)
+    time.sleep(2)
+print("FaceTime camera not found"); sys.exit(1)

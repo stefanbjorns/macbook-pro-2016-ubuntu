@@ -1,0 +1,12 @@
+[Unit]
+Description=Automatic screen and keyboard backlight from the ambient light sensor
+After=plasma-powerdevil.service graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/kde-auto-brightness
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

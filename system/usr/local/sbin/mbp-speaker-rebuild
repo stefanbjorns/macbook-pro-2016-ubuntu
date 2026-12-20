@@ -1,0 +1,60 @@
+#!/bin/bash
+# Rebuild the MacBookPro13,1 speaker driver (davidjo/snd_hda_macbookpro patched
+# snd-hda-codec-cs8409) for a kernel. Run automatically by
+# /etc/kernel/header_postinst.d/zz-mbp-speaker when kernel headers are installed,
+# or by hand:   sudo mbp-speaker-rebuild [kernel-version]
+# Ubuntu has no linux-source package for OEM kernels like 7.3, so the sound
+# source comes from kernel.org (checked against kernel.org's sha256sums).
+# Never fails the apt run: errors are logged to /var/log/mbp-speaker-rebuild.log.
+KVER=${1:-$(uname -r)}
+SRC=/usr/local/src/snd_hda_macbookpro
+CACHE=/var/cache/mbp-speaker
+LOG=/var/log/mbp-speaker-rebuild.log
+exec >>"$LOG" 2>&1
+echo "=== $(date -Is) rebuilding speaker driver for $KVER"
+
+run() {
+  set -e
+  [ -d "/lib/modules/$KVER/build" ] || { echo "no headers for $KVER, skipping"; return 0; }
+  [ -d "$SRC" ] || { echo "driver source $SRC missing"; return 1; }
+  base=${KVER%%-*}                       # 7.3.0
+  mm=$(echo "$base" | cut -d. -f1,2)     # 7.3
+  major=${mm%%.*}
+  tarball="linux-$mm.tar.xz"
+  mkdir -p "$CACHE"
+  cd "$CACHE"
+  if [ ! -s "$tarball" ]; then
+    curl -sSfL -o "$tarball.part" "https://cdn.kernel.org/pub/linux/kernel/v$major.x/$tarball"
+    mv "$tarball.part" "$tarball"
+  fi
+  want=$(curl -sSfL "https://cdn.kernel.org/pub/linux/kernel/v$major.x/sha256sums.asc" | awk -v f="$tarball" '$2==f{print $1}')
+  have=$(sha256sum "$tarball" | awk '{print $1}')
+  [ -n "$want" ] && [ "$want" = "$have" ] || { echo "checksum mismatch for $tarball"; rm -f "$tarball"; return 1; }
+
+  W="$CACHE/build-$KVER"
+  rm -rf "$W"; cp -a "$SRC" "$W"; cd "$W"
+  rm -rf build; mkdir build
+  tar --strip-components=2 -xf "$CACHE/$tarball" --directory=build/ "linux-$mm/sound/hda"
+  H=build/hda
+  for m in "" common codecs codecs/cirrus; do mv "$H/$m/Makefile" "$H/$m/Makefile.orig"; done
+  cp makefiles/Makefile "$H"; cp makefiles/Makefile_common "$H/common/Makefile"
+  cp makefiles/Makefile_codecs "$H/codecs/Makefile"; cp makefiles/Makefile_cirrus "$H/codecs/cirrus/Makefile"
+  for f in cirrus_apple.h patch_cirrus_boot84.h patch_cirrus_new84.h patch_cirrus_real84.h patch_cirrus_hda_generic_copy.h patch_cirrus_real84_i2c.h; do
+    cp "patch_cirrus/$f" "$H/codecs/cirrus/"
+  done
+  (cd "$H" && patch -b -p1 < ../../patch_cs8409.c.diff && patch -b -p1 < ../../patch_cs8409.h.diff)
+  make KERNELRELEASE="$KVER"
+  install -D -m 644 "$H/codecs/cirrus/snd-hda-codec-cs8409.ko" "/lib/modules/$KVER/updates/codecs/cirrus/snd-hda-codec-cs8409.ko"
+  depmod "$KVER"
+  rm -rf "$W"
+  echo "OK: installed /lib/modules/$KVER/updates/codecs/cirrus/snd-hda-codec-cs8409.ko"
+}
+
+( run ); rc=$?   # not inside "if": set -e would be ignored there
+[ $rc = 0 ] && exit 0
+echo "FAILED for $KVER (sound from the built-in speakers will not work on that kernel)"
+command -v notify-send >/dev/null && for u in $(loginctl list-users --no-legend | awk '$2!="root"{print $2}'); do
+  sudo -u "$u" DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u "$u")/bus \
+    notify-send -u critical "Speaker driver" "Rebuild for kernel $KVER failed. See $LOG" 2>/dev/null
+done
+exit 0

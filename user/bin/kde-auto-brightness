@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Automatic screen + keyboard backlight from the ambient light sensor
+(acpi-als) for KDE Plasma 6 on the MacBookPro13,1.
+
+Reads ambient light (lux) every few seconds and smoothly sets the built-in
+screen brightness through org.kde.ScreenBrightness, so KDE stays in sync.
+Also turns the keyboard backlight on in the dark and off in daylight.
+
+If you change the brightness yourself (keys, slider) or KDE dims the screen
+for inactivity, it pauses until PAUSE_SECONDS have passed or the ambient
+light changes a lot.
+
+Tune CURVE below.
+"""
+import glob
+import math
+import sys
+import time
+
+from gi.repository import Gio, GLib
+
+# (lux, brightness %) - interpolated on a log scale between points
+CURVE = [
+    (0, 5),
+    (5, 10),
+    (20, 20),
+    (80, 35),
+    (300, 55),
+    (1000, 80),
+    (3000, 100),
+]
+POLL_SECONDS = 2           # how often the sensor is read
+SMOOTHING = 0.25           # 0..1, lower = calmer response
+MIN_CHANGE_PCT = 3         # smallest change (%) that is applied
+STEP_PCT = 1               # step size while fading
+STEP_MS = 40               # time between steps
+PAUSE_SECONDS = 15 * 60    # pause after a manual change
+LUX_RESUME_FACTOR = 3.0    # resume early if lux changes by this factor
+CONTEXT = "auto-als"
+
+# Keyboard backlight: on in the dark, off in daylight (with a gap between so
+# it does not flicker). KBD_ON_PCT is the default level when on; if you set
+# the backlight yourself, that level is remembered.
+KBD_ENABLED = True
+KBD_ON_BELOW_LUX = 8
+KBD_OFF_ABOVE_LUX = 40
+KBD_ON_PCT = 40
+
+BUS_NAME = "org.kde.ScreenBrightness"
+ROOT = "/org/kde/ScreenBrightness"
+IFACE = "org.kde.ScreenBrightness"
+DISP_IFACE = "org.kde.ScreenBrightness.Display"
+KBD_BUS = "org.kde.Solid.PowerManagement"
+KBD_PATH = "/org/kde/Solid/PowerManagement/Actions/KeyboardBrightnessControl"
+KBD_IFACE = "org.kde.Solid.PowerManagement.Actions.KeyboardBrightnessControl"
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def find_sensor():
+    for d in glob.glob("/sys/bus/iio/devices/iio:device*"):
+        try:
+            with open(f"{d}/name") as f:
+                name = f.read().strip()
+        except OSError:
+            continue
+        path = f"{d}/in_illuminance_input"
+        if "als" in name and glob.glob(path):
+            return path
+    return None
+
+
+def read_lux(path):
+    try:
+        with open(path) as f:
+            return max(0.0, float(f.read().strip()))
+    except (OSError, ValueError):
+        return None
+
+
+def curve_pct(lux):
+    x = math.log10(lux + 1)
+    pts = [(math.log10(l + 1), p) for l, p in CURVE]
+    if x <= pts[0][0]:
+        return pts[0][1]
+    for (x0, p0), (x1, p1) in zip(pts, pts[1:]):
+        if x <= x1:
+            return p0 + (p1 - p0) * (x - x0) / (x1 - x0)
+    return pts[-1][1]
+
+
+class AutoBrightness:
+    def __init__(self, sensor):
+        self.sensor = sensor
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.lux = None
+        self.paused_until = 0.0
+        self.pause_lux = None
+        self.ramp_id = 0
+        self.ramp_target = None
+        self.bus.signal_subscribe(
+            BUS_NAME, IFACE, "BrightnessChanged", ROOT, None,
+            Gio.DBusSignalFlags.NONE, self.on_changed)
+        self.kbd_state = None       # "on" / "off" / None
+        self.kbd_last_set = None
+        self.kbd_on_pct = KBD_ON_PCT
+        self.kbd_paused_until = 0.0
+        if KBD_ENABLED:
+            self.bus.signal_subscribe(
+                KBD_BUS, KBD_IFACE, "keyboardBrightnessChanged", KBD_PATH,
+                None, Gio.DBusSignalFlags.NONE, self.on_kbd_changed)
+
+    # --- D-Bus helpers ---
+    def call(self, path, iface, method, args=None, reply=None):
+        return self.bus.call_sync(
+            BUS_NAME, path, iface, method, args,
+            GLib.VariantType(reply) if reply else None,
+            Gio.DBusCallFlags.NONE, 2000, None)
+
+    def prop(self, path, iface, name):
+        v = self.call(path, "org.freedesktop.DBus.Properties", "Get",
+                      GLib.Variant("(ss)", (iface, name)), "(v)")
+        return v.unpack()[0]
+
+    def internal_display(self):
+        try:
+            names = self.prop(ROOT, IFACE, "DisplaysDBusNames")
+        except GLib.Error:
+            return None
+        for n in names:
+            path = f"{ROOT}/{n}"
+            try:
+                if self.prop(path, DISP_IFACE, "IsInternal"):
+                    return path
+            except GLib.Error:
+                continue
+        return None
+
+    # --- manual changes ---
+    def on_changed(self, _conn, _sender, _path, _iface, _sig, params):
+        _display, _value, _client, context = params.unpack()
+        if context == CONTEXT:
+            return
+        self.cancel_ramp()
+        self.paused_until = time.monotonic() + PAUSE_SECONDS
+        self.pause_lux = self.lux
+        log(f"manual change detected - pausing {PAUSE_SECONDS // 60} min")
+
+    def is_paused(self):
+        if time.monotonic() >= self.paused_until:
+            return False
+        if self.pause_lux is not None and self.lux is not None:
+            a, b = self.pause_lux + 1, self.lux + 1
+            if max(a, b) / min(a, b) >= LUX_RESUME_FACTOR:
+                log("ambient light changed a lot - resuming")
+                self.paused_until = 0
+                return False
+        return True
+
+    # --- keyboard backlight ---
+    def kbd_call(self, method, args=None, reply=None):
+        return self.bus.call_sync(
+            KBD_BUS, KBD_PATH, KBD_IFACE, method, args,
+            GLib.VariantType(reply) if reply else None,
+            Gio.DBusCallFlags.NONE, 2000, None)
+
+    def on_kbd_changed(self, _c, _s, _p, _i, _sig, params):
+        (value,) = params.unpack()
+        if value == self.kbd_last_set:
+            return
+        self.kbd_paused_until = time.monotonic() + PAUSE_SECONDS
+        self.kbd_state = "on" if value > 0 else "off"
+        try:
+            maxk = self.kbd_call("keyboardBrightnessMax", None, "(i)").unpack()[0]
+            if value > 0 and maxk > 0:
+                self.kbd_on_pct = round(value * 100 / maxk)
+        except GLib.Error:
+            pass
+        log(f"keyboard backlight changed manually ({value}) - pausing")
+
+    def kbd_tick(self):
+        if not KBD_ENABLED or self.lux is None:
+            return
+        if time.monotonic() < self.kbd_paused_until:
+            return
+        if self.lux < KBD_ON_BELOW_LUX:
+            want = "on"
+        elif self.lux > KBD_OFF_ABOVE_LUX:
+            want = "off"
+        else:
+            want = self.kbd_state or "off"
+        if want == self.kbd_state:
+            return
+        try:
+            maxk = self.kbd_call("keyboardBrightnessMax", None, "(i)").unpack()[0]
+            value = round(maxk * self.kbd_on_pct / 100) if want == "on" else 0
+            self.kbd_last_set = value
+            self.kbd_call("setKeyboardBrightnessSilent",
+                          GLib.Variant("(i)", (value,)))
+            self.kbd_state = want
+            log(f"lux={self.lux:.0f} -> keyboard backlight {want} ({value})")
+        except GLib.Error as e:
+            log(f"keyboard backlight error: {e.message}")
+
+    # --- fading ---
+    def cancel_ramp(self):
+        if self.ramp_id:
+            GLib.source_remove(self.ramp_id)
+            self.ramp_id = 0
+
+    def ramp_step(self, path, maxb):
+        try:
+            cur = self.prop(path, DISP_IFACE, "Brightness")
+        except GLib.Error:
+            self.ramp_id = 0
+            return False
+        step = max(1, round(maxb * STEP_PCT / 100))
+        diff = self.ramp_target - cur
+        if abs(diff) <= step:
+            new, done = self.ramp_target, True
+        else:
+            new, done = cur + (step if diff > 0 else -step), False
+        try:
+            self.call(path, DISP_IFACE, "SetBrightnessWithContext",
+                      GLib.Variant("(ius)", (int(new), 1, CONTEXT)))
+        except GLib.Error as e:
+            log(f"error setting brightness: {e.message}")
+            done = True
+        if done:
+            self.ramp_id = 0
+        return not done
+
+    # --- main loop ---
+    def tick(self):
+        raw = read_lux(self.sensor)
+        if raw is None:
+            return True
+        self.lux = raw if self.lux is None else (
+            self.lux + SMOOTHING * (raw - self.lux))
+        self.kbd_tick()
+        if self.is_paused() or self.ramp_id:
+            return True
+        path = self.internal_display()
+        if not path:
+            return True
+        try:
+            cur = self.prop(path, DISP_IFACE, "Brightness")
+            maxb = self.prop(path, DISP_IFACE, "MaxBrightness")
+        except GLib.Error:
+            return True
+        if cur == 0 or maxb <= 0:   # screen off
+            return True
+        target = round(maxb * curve_pct(self.lux) / 100)
+        if abs(target - cur) * 100 / maxb < MIN_CHANGE_PCT:
+            return True
+        log(f"lux={self.lux:.0f} -> {target * 100 / maxb:.0f}%")
+        self.ramp_target = target
+        self.ramp_id = GLib.timeout_add(STEP_MS, self.ramp_step, path, maxb)
+        return True
+
+    def run(self):
+        self.tick()
+        GLib.timeout_add_seconds(POLL_SECONDS, self.tick)
+        GLib.MainLoop().run()
+
+
+def main():
+    sensor = find_sensor()
+    if not sensor:
+        log("no ambient light sensor found")
+        sys.exit(1)
+    log(f"using sensor: {sensor}")
+    AutoBrightness(sensor).run()
+
+
+if __name__ == "__main__":
+    main()

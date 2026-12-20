@@ -1,0 +1,4 @@
+#!/bin/sh
+# Called by Ubuntu after kernel headers are installed: $1 = kernel version.
+[ -x /usr/local/sbin/mbp-speaker-rebuild ] && /usr/local/sbin/mbp-speaker-rebuild "$1"
+exit 0
