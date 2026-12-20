@@ -1,0 +1,6 @@
+# Keep the Thunderbolt 3 (Alpine Ridge JHL6540) USB 3 controller awake.
+# When it runtime-suspends (D3hot) it does not wake when something is plugged
+# into a USB-C port, so USB-C devices and docks only come up at USB 2 speed:
+# no DisplayLink displays, no dock Ethernet. Costs a little power.
+ACTION=="add|bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0x15d3|0x15d4", TEST=="power/control", ATTR{power/control}="on"
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1d6b", KERNELS=="0000:07:00.0", TEST=="power/control", ATTR{power/control}="on"

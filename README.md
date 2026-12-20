@@ -64,7 +64,8 @@ run again, for example after reinstalling or when you pull an update.
 | Suspend / resume (S3) | ✅ | NVMe and Thunderbolt handled by a sleep hook. |
 | Ambient light sensor | ✅ | Drives screen and keyboard brightness. |
 | Fan and temperature sensors | ✅ | `applesmc`, works out of the box. |
-| USB-C / Thunderbolt 3 | ⚠️ | Works; after sleep the port is rescanned, but some USB-C docks still lose display and Ethernet. |
+| USB-C / Thunderbolt 3, USB-C docks | ✅ | USB 3 controller kept awake so docks come up at full speed. |
+| DisplayLink dock displays | ✅ | Two 2560×1440 screens on a ThinkPad Hybrid USB-C dock; needs the DisplayLink driver. |
 | Battery life in sleep | ⚠️ | About 1.8 % per hour in S3, measured over 23 hours. |
 
 ## Will it work on my Mac?
@@ -197,6 +198,31 @@ seconds and:
 Tune `CURVE` and the `KBD_*` settings at the top of the file. Watch it work
 with `journalctl --user -u kde-auto-brightness -f`.
 
+### USB-C docks and DisplayLink displays
+
+The USB 3 controller inside the Thunderbolt 3 chip (Alpine Ridge JHL6540,
+`8086:15d4`) runtime-suspends when nothing is plugged in, and on this Mac it
+does **not** wake up when you then plug something into a USB-C port. The dock
+still appears, but only its USB 2 side: hubs, mouse and keyboard work, while
+everything on its USB 3 side is missing, including the DisplayLink chip
+(so no external displays) and the dock's Ethernet.
+
+`etc/udev/rules.d/99-macbook-thunderbolt-usb3.rules` keeps that controller
+and its bridges powered (`power/control=on`). It applies at boot, after
+resume (the sleep hook rescans the Thunderbolt port, which re-adds the
+devices) and on hot-plug. It costs a little power.
+
+The DisplayLink driver itself is not part of this repository: install
+**DisplayLink USB Graphics Software for Ubuntu** from
+[Synaptics](https://www.synaptics.com/products/displaylink-graphics/downloads/ubuntu)
+(it adds Synaptics' apt repository and the `evdi` kernel module). Tested with
+a Lenovo ThinkPad Hybrid USB-C with USB-A Dock (`17e9:6015`) driving two
+2560×1440 @ 60 Hz screens.
+
+Check that a dock is on USB 3: `lsusb` should list its devices on a bus with
+a `3.0 root hub`, and DisplayLink displays appear in
+`kscreen-doctor -o` as `DVI-I-1`, `DVI-I-2`.
+
 ### No sleep on the charger (optional)
 
 With a USB-C dock, S3 sleep can leave the dock's display and Ethernet dead
@@ -266,8 +292,9 @@ a fix.
 ## Known issues
 
 - **USB-C docks after sleep.** The Thunderbolt controller is reset on resume.
-  Simple USB-C devices come back; some docks lose their display and Ethernet.
-  Use `--no-sleep-on-ac` if you sleep while docked.
+  Simple USB-C devices come back; a dock may lose its displays and Ethernet
+  until you unplug and replug it. Use `--no-sleep-on-ac` if you sleep while
+  docked.
 - **`Touch jump detected and discarded`** appears in the log a few times an
   hour. The SPI touchpad occasionally reports a bogus position and libinput
   drops it. At worst you notice a tiny hitch.
