@@ -57,7 +57,7 @@ run again, for example after reinstalling or when you pull an update.
 | Bluetooth | ✅ | Works out of the box. |
 | Keyboard (SPI) | ✅ | ISO layout fix for European keyboards. |
 | Keyboard backlight | ✅ | Automatic, from the ambient light sensor. |
-| Touchpad (SPI) | ✅ | Palm rejection tuned so the cursor no longer freezes. |
+| Touchpad (SPI) | ✅ | Palm rejection tuned from measurements: no frozen cursor, no palm clicks. |
 | Internal speakers (Cirrus CS8409) | ✅ | Out-of-tree driver, rebuilt automatically on kernel updates. |
 | Headphone jack, microphone | ❔ | Detected, not yet tested. |
 | FaceTime HD camera | ✅ | `facetimehd` driver via DKMS, low-light fix. |
@@ -130,10 +130,21 @@ decides that a normal finger pressing slightly harder is a palm, **in the
 middle of moving the cursor**, and the cursor stops until you lift the finger.
 
 The values in `etc/libinput/local-overrides.quirks` were measured on this
-machine with `sudo libinput measure touch-size /dev/input/eventX`: a finger
-reaches a touch size of about 1500, a palm resting on the edge 1770–1900. The
-palm threshold is therefore 1700 and the thumb threshold 1600. Your hands may
-differ, so measure and adjust if needed. Takes effect after you log out and in.
+machine with `sudo libinput record /dev/input/eventX`, which logs the size
+and position of every touch:
+
+| Touch | Size (touch major) |
+|---|---|
+| Normal finger | peaks at ~800, 95 % under ~700 |
+| Palm resting on the right edge | lands small, grows to 1100–3400 |
+
+A palm starts as a small touch, so libinput first treats it as a finger and
+the cursor jumps or clicks until the touch grows past the threshold. With a
+threshold of 1700 some palms took 300 ms to be caught, and some never were.
+Too low a threshold (850) caught firmly pressed fingers instead. The palm
+threshold is therefore **1200** and the thumb threshold 1100. Hands differ:
+if the cursor freezes when you press firmly, raise both by a couple of
+hundred; if your palm still moves the cursor, lower them. Takes effect after you log out and in.
 
 ### Speakers
 
