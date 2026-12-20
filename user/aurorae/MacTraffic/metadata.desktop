@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Mac Traffic Lights
+Comment=Breeze-light title bar with macOS-style red, yellow and green buttons
+X-KDE-PluginInfo-Name=MacTraffic
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=MIT
+X-KDE-PluginInfo-Category=
+X-KDE-PluginInfo-Author=macbook-pro-2016-ubuntu
+X-Plasma-API=5.0

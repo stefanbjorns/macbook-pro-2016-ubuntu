@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">
+<g id="decoration-topleft"><rect x="0" y="0" width="8" height="8" fill="none"/><path d="M0,8 A8,8 0 0 1 8,0 V8 Z" fill="rgb(227,229,231)"/><path d="M0.5,8 A7.5,7.5 0 0 1 8,0.5" fill="none" stroke="rgb(188,190,192)" stroke-width="1"/></g>
+<g id="decoration-top" transform="translate(10,0)"><rect x="0" y="0" width="8" height="8" fill="rgb(227,229,231)"/><rect x="0" y="0" width="8" height="1" fill="rgb(188,190,192)"/></g>
+<g id="decoration-topright" transform="translate(20,0)"><rect x="0" y="0" width="8" height="8" fill="none"/><path d="M0,0 A8,8 0 0 1 8,8 H0 Z" fill="rgb(227,229,231)"/><path d="M0,0.5 A7.5,7.5 0 0 1 7.5,8" fill="none" stroke="rgb(188,190,192)" stroke-width="1"/></g>
+<g id="decoration-left" transform="translate(0,10)"><rect width="1" height="8" fill="rgb(188,190,192)"/></g>
+<g id="decoration-center" transform="translate(10,10)"><rect width="8" height="8" fill="rgb(227,229,231)"/></g>
+<g id="decoration-right" transform="translate(27,10)"><rect width="1" height="8" fill="rgb(188,190,192)"/></g>
+<g id="decoration-bottomleft" transform="translate(0,27)"><rect width="1" height="1" fill="rgb(188,190,192)"/></g>
+<g id="decoration-bottom" transform="translate(10,27)"><rect width="8" height="1" fill="rgb(188,190,192)"/></g>
+<g id="decoration-bottomright" transform="translate(27,27)"><rect width="1" height="1" fill="rgb(188,190,192)"/></g>
+<g transform="translate(32,32)"><g id="decoration-inactive-topleft"><rect x="0" y="0" width="8" height="8" fill="none"/><path d="M0,8 A8,8 0 0 1 8,0 V8 Z" fill="rgb(239,240,241)"/><path d="M0.5,8 A7.5,7.5 0 0 1 8,0.5" fill="none" stroke="rgb(205,207,209)" stroke-width="1"/></g>
+<g id="decoration-inactive-top" transform="translate(10,0)"><rect x="0" y="0" width="8" height="8" fill="rgb(239,240,241)"/><rect x="0" y="0" width="8" height="1" fill="rgb(205,207,209)"/></g>
+<g id="decoration-inactive-topright" transform="translate(20,0)"><rect x="0" y="0" width="8" height="8" fill="none"/><path d="M0,0 A8,8 0 0 1 8,8 H0 Z" fill="rgb(239,240,241)"/><path d="M0,0.5 A7.5,7.5 0 0 1 7.5,8" fill="none" stroke="rgb(205,207,209)" stroke-width="1"/></g>
+<g id="decoration-inactive-left" transform="translate(0,10)"><rect width="1" height="8" fill="rgb(205,207,209)"/></g>
+<g id="decoration-inactive-center" transform="translate(10,10)"><rect width="8" height="8" fill="rgb(239,240,241)"/></g>
+<g id="decoration-inactive-right" transform="translate(27,10)"><rect width="1" height="8" fill="rgb(205,207,209)"/></g>
+<g id="decoration-inactive-bottomleft" transform="translate(0,27)"><rect width="1" height="1" fill="rgb(205,207,209)"/></g>
+<g id="decoration-inactive-bottom" transform="translate(10,27)"><rect width="8" height="1" fill="rgb(205,207,209)"/></g>
+<g id="decoration-inactive-bottomright" transform="translate(27,27)"><rect width="1" height="1" fill="rgb(205,207,209)"/></g></g>
+<g id="decoration-maximized-topleft"><rect x="0" y="0" width="8" height="8" fill="none"/><rect width="8" height="8" fill="rgb(227,229,231)"/><path d="M0.5,8 A7.5,7.5 0 0 1 8,0.5" fill="none" stroke="rgb(227,229,231)" stroke-width="1"/></g>
+<g id="decoration-maximized-top" transform="translate(10,0)"><rect x="0" y="0" width="8" height="8" fill="rgb(227,229,231)"/><rect x="0" y="0" width="8" height="1" fill="rgb(227,229,231)"/></g>
+<g id="decoration-maximized-topright" transform="translate(20,0)"><rect x="0" y="0" width="8" height="8" fill="none"/><rect width="8" height="8" fill="rgb(227,229,231)"/><path d="M0,0.5 A7.5,7.5 0 0 1 7.5,8" fill="none" stroke="rgb(227,229,231)" stroke-width="1"/></g>
+<g id="decoration-maximized-left" transform="translate(0,10)"><rect width="1" height="8" fill="rgb(227,229,231)"/></g>
+<g id="decoration-maximized-center" transform="translate(10,10)"><rect width="8" height="8" fill="rgb(227,229,231)"/></g>
+<g id="decoration-maximized-right" transform="translate(27,10)"><rect width="1" height="8" fill="rgb(227,229,231)"/></g>
+<g id="decoration-maximized-bottomleft" transform="translate(0,27)"><rect width="1" height="1" fill="rgb(227,229,231)"/></g>
+<g id="decoration-maximized-bottom" transform="translate(10,27)"><rect width="8" height="1" fill="rgb(227,229,231)"/></g>
+<g id="decoration-maximized-bottomright" transform="translate(27,27)"><rect width="1" height="1" fill="rgb(227,229,231)"/></g>
+</svg>

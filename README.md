@@ -46,7 +46,7 @@ run again, for example after reinstalling or when you pull an update.
 |---|---|
 | `--no-drivers` | Skip building the speaker and camera drivers. |
 | `--no-sleep-on-ac` | Never sleep while the charger is connected (for USB-C docks, [see below](#no-sleep-on-the-charger-optional)). |
-| `--kde-prefs` | Also apply the author's KDE preferences: faster key repeat and touchpad, and Mac-style F3/F4 keys. |
+| `--kde-prefs` | Also apply the author's KDE preferences: faster key repeat and touchpad, Mac-style F3/F4 keys, mouse back/forward buttons in Firefox, and red/yellow/green window buttons. |
 
 ## What works
 
@@ -230,7 +230,7 @@ until a reboot. `--no-sleep-on-ac` installs a small service that blocks sleep
 and the lid-close action while the charger is connected. On battery, sleep
 works as normal.
 
-### KDE input preferences (optional)
+### KDE preferences (optional)
 
 `--kde-prefs` applies the author's taste:
 
@@ -239,6 +239,23 @@ works as normal.
   **F4** (the Launchpad key, six boxes) opens the **application launcher**.
   Out of the box these keys send `XF86LaunchA` / `XF86LaunchB` and do nothing
   in KDE. Takes effect at the next login.
+- **Mouse back/forward buttons in Firefox.** Some mice (a Logitech Signature
+  M650 here) send `BTN_BACK` / `BTN_FORWARD` for their side buttons. Chromium
+  and Electron apps treat those as back/forward, Firefox ignores them: it only
+  knows `BTN_SIDE` / `BTN_EXTRA`. The Logitech driver sends them without a
+  scan code, so a udev hwdb remap cannot reach them. Instead KWin's button
+  rebinding (`[ButtonRebinds][Mouse]` in `kcminputrc`) turns the side buttons
+  into **Alt+Left / Alt+Right**, which every browser and file manager
+  understands. Applies at once.
+- **macOS-coloured window buttons.** `user/aurorae/MacTraffic` is a small
+  Aurorae window decoration: a Breeze-light title bar with red / yellow /
+  green round buttons that show ✕ – + on hover and turn grey in inactive
+  windows. The buttons stay where Plasma puts them (right side). Firefox draws
+  its own title bar, so the script also adds `user/firefox/userChrome.css` to
+  each Firefox profile and turns on
+  `toolkit.legacyUserProfileCustomizations.stylesheets`; restart Firefox
+  fully (Ctrl+Q) for it to apply. Switch back under *System Settings →
+  Colors & Themes → Window Decorations*.
 
 Two notes for anyone scripting KDE: `kwriteconfig6 --notify` only tells KWin
 about a change when the stored value actually changes, so the script writes a

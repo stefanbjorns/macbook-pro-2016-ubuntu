@@ -1,0 +1,16 @@
+/* macOS-style traffic-light window buttons (red / yellow / green) */
+.titlebar-buttonbox .titlebar-button { appearance: none !important; -moz-default-appearance: none !important; padding: 0 5px !important; }
+.titlebar-buttonbox .titlebar-button > .toolbarbutton-icon {
+  appearance: none !important; width: 14px !important; height: 14px !important; padding: 0 !important;
+  border-radius: 50% !important; list-style-image: none !important;
+  background-image: none !important; box-shadow: inset 0 0 0 0.5px rgba(0,0,0,.25) !important;
+}
+.titlebar-buttonbox .titlebar-button:hover,
+.titlebar-buttonbox .titlebar-button:active { background: transparent !important; }
+.titlebar-close > .toolbarbutton-icon { background-color: #ff5f57 !important; }
+.titlebar-min   > .toolbarbutton-icon { background-color: #febc2e !important; }
+.titlebar-max   > .toolbarbutton-icon,
+.titlebar-restore > .toolbarbutton-icon { background-color: #28c840 !important; }
+.titlebar-button:hover > .toolbarbutton-icon { filter: brightness(.88) !important; }
+
+#navigator-toolbox:-moz-window-inactive .titlebar-button > .toolbarbutton-icon { background-color: #d4d4d6 !important; }
