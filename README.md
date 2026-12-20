@@ -24,6 +24,7 @@ and automatic brightness, all installed with one script.
 - [What works](#what-works)
 - [Will it work on my Mac?](#will-it-work-on-my-mac)
 - [What each fix does](#what-each-fix-does)
+- [Kernel updates](#kernel-updates)
 - [Known issues](#known-issues)
 - [Uninstall](#uninstall)
 - [Contributing](#contributing)
@@ -198,6 +199,48 @@ works as normal.
 to 0.55. A note for anyone scripting KDE: `kwriteconfig6 --notify` only tells
 KWin about a change when the stored value actually changes, so the script
 writes a dummy value first.
+
+## Kernel updates
+
+Two drivers live outside the kernel and must be rebuilt for every new kernel:
+the speaker driver and the camera driver. **Both rebuild themselves
+automatically** when Ubuntu installs new kernel headers (which it does
+together with every kernel update), so normally you do nothing.
+
+| Driver | Rebuilt by | If it fails |
+|---|---|---|
+| Speakers (`snd-hda-codec-cs8409`) | `/etc/kernel/header_postinst.d/zz-mbp-speaker` → `mbp-speaker-rebuild` | Desktop notification + `/var/log/mbp-speaker-rebuild.log` |
+| Camera (`facetimehd`) | DKMS (`AUTOINSTALL=yes`) | Shown in the `apt` output; `dkms status` |
+
+Everything else (kernel parameters, sleep hook, touchpad and keyboard
+settings) does not depend on the kernel version and carries over by itself.
+
+**After a kernel update, before rebooting**, you can check that both drivers
+are ready for the new kernel:
+
+```bash
+./tools/driver-status.sh
+```
+
+```
+KERNEL                   HEADERS  SPEAKERS   CAMERA   NOTE
+7.3.0-1004-oem           yes      ok         ok       running
+7.3.0-1007-oem           yes      ok         ok       boots next
+```
+
+If the kernel that **boots next** shows `MISSING`, rebuild by hand:
+
+```bash
+sudo mbp-speaker-rebuild 7.3.0-1007-oem      # speakers
+sudo dkms autoinstall -k 7.3.0-1007-oem      # camera
+```
+
+`HEADERS no` means the headers for that kernel are not installed; install
+them with `sudo apt install linux-headers-<version>` and the drivers build
+automatically. If a new kernel breaks a driver's source, the old kernel still
+works: pick it under *Advanced options* in the GRUB menu (hold <kbd>Esc</kbd>
+or <kbd>Shift</kbd> while booting) and check the driver's upstream project for
+a fix.
 
 ## Known issues
 
